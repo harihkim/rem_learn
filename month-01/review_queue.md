@@ -6,5 +6,7 @@
 
 ---
 
-<!-- Entries will be added starting Day 2 (March 2, 2026) -->
-<!-- Format: - [ ] [ ] [ ] [ ] [ ] Concept name (learned YYYY-MM-DD) -->
+## Week 1
+
+- [ ] [ ] [ ] [ ] [ ] De Morgan's Laws (learned 2026-03-02)
+- [ ] [ ] [ ] [ ] [ ] Bit manipulation idioms (learned 2026-03-02)
