@@ -51,7 +51,7 @@ The two laws that connect AND, OR, and NOT:
 
 ```
 Law 1:  ¬(A · B) = ¬A + ¬B       "NOT of AND = OR of NOTs"
-Law 2:  ¬(A + B) = ¬A · ¬B       "NOT of AND = AND of NOTs"
+Law 2:  ¬(A + B) = ¬A · ¬B       "NOT of OR = AND of NOTs"
 ```
 
 ### Prove by truth table (DO THIS BY HAND):
@@ -89,6 +89,19 @@ These operate on individual bits. In Rust (and C), they work on integer types.
 | Left shift      | `<<`   | `0b0000_0001 << 5`                         | `0b0010_0000` |
 | Right shift     | `>>`   | `0b1000_0000 >> 3`                         | `0b0001_0000` |
 
+### ⚠️ Logical vs Bitwise — don't mix them up
+
+| What you mean       | Rust    | C         | Operates on       |
+|---------------------|---------|-----------|-------------------|
+| Logical AND         | `&&`    | `&&`      | `bool` values     |
+| Bitwise AND         | `&`     | `&`       | Every bit in an int |
+| Logical OR          | `\|\|`  | `\|\|`    | `bool` values     |
+| Bitwise OR          | `\|`    | `\|`      | Every bit in an int |
+| **Bitwise NOT**     | **`!`** | **`~`**   | Flips all bits     |
+| **Logical NOT**     | **`!`** | **`!`**   | Flips true/false   |
+
+> **Key trap:** Rust uses `!` for *both* bitwise and logical NOT (it infers from type). C uses `~` for bitwise NOT and `!` for logical NOT. When you later read C firmware code, remember: `~mask` in C = `!mask` in Rust.
+
 ---
 
 ## 4. Bit Manipulation Idioms
@@ -96,10 +109,10 @@ These operate on individual bits. In Rust (and C), they work on integer types.
 These are the **bread and butter of embedded/firmware programming**. Memorize them.
 
 ```
-Set bit n:     reg |=  (1 << n)       // Force bit n to 1
-Clear bit n:   reg &= !(1 << n)       // Force bit n to 0  (Rust uses ! for bitwise NOT)
-Toggle bit n:  reg ^=  (1 << n)       // Flip bit n
-Check bit n:   (reg >> n) & 1         // Extract bit n (result is 0 or 1)
+Set bit n:     reg |=  (1u8 << n)       // Force bit n to 1
+Clear bit n:   reg &= !(1u8 << n)       // Force bit n to 0  (Rust uses ! for bitwise NOT)
+Toggle bit n:  reg ^=  (1u8 << n)       // Flip bit n
+Check bit n:   (reg >> n) & 1           // Extract bit n (result is 0 or 1)
 ```
 
 ### Why these matter:
@@ -112,9 +125,44 @@ Check bit n:   (reg >> n) & 1         // Extract bit n (result is 0 or 1)
 - Shift right = **divide** by 2 (per position, integer division)
 - `1 << n` creates a number with ONLY bit n set (a "bit mask")
 
+### 🔒 Operator precedence — always parenthesize
+
+Bitwise operators have **surprising precedence** in most languages. The idioms above are written with explicit parentheses for a reason:
+
+```rust
+// GOOD — parentheses make intent explicit
+reg &= !(1u8 << n);      // clear bit n
+let bit = (reg >> n) & 1; // check bit n
+
+// BAD — subtle bugs from precedence
+// reg & 1 << n   →  actually parses as  reg & (1 << n)  (happens to be ok here)
+// reg | 1 == 0   →  actually parses as  reg | (1 == 0)  (WRONG — compares first!)
+```
+
+> **Rule of thumb:** If your expression has more than one operator, add parens. The cost is zero and the debugging time you save is non-zero.
+
 ---
 
-## 5. Practice Problems (Pen & Paper)
+## 5. Types Matter for Bit Manipulation
+
+Shifts and masks should usually be done on **unsigned** types when you're thinking in raw bits.
+
+```rust
+// unsigned — predictable, safe for bit work
+let a: u8 = 0b1111_0000;
+let shifted = a >> 4;           // → 0b0000_1111 = 15 ✅ (logical shift, zero-fills)
+
+// signed — the sign bit makes shifts platform-dependent in C
+let b: i8 = -16;                // 0b1111_0000 in two's complement
+let shifted = b >> 4;           // → -1 in Rust (arithmetic shift, sign-extends)
+                                // C leaves this IMPLEMENTATION-DEFINED for negative values!
+```
+
+> **Takeaway:** Use `u8`, `u16`, `u32` for register work and bit manipulation. Reserve `i8`/`i16`/`i32` for values that genuinely represent signed quantities (temperatures, offsets, etc.).
+
+---
+
+## 6. Practice Problems (Pen & Paper)
 
 ### Problem 1: De Morgan's Simplification
 Simplify: $\overline{(\bar{A} + B) \cdot (A + \bar{B})}$
