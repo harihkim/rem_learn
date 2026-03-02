@@ -10,3 +10,4 @@
 
 - [ ] [ ] [ ] [ ] [ ] De Morgan's Laws (learned 2026-03-02)
 - [ ] [ ] [ ] [ ] [ ] Bit manipulation idioms (learned 2026-03-02)
+- [ ] [ ] [ ] [ ] [ ] Rust let/mut + scalar types (learned 2026-03-03)
