@@ -15,7 +15,7 @@
 | `cargo fmt` | Auto-formats your code | Before every commit |
 | `cargo test` | Runs `#[test]` functions | Verifying correctness |
 
-> **Workflow:** Write code → `cargo check` (fast) → `cargo clippy` (lint) → `cargo run` (test) → `cargo fmt` (clean up)
+> **Workflow:** Write code → `cargo check` (fast) → `cargo clippy` (lint) → `cargo test` (verify) → `cargo fmt` (clean up) → `cargo run` (execute if needed)
 
 ---
 
@@ -49,7 +49,7 @@ These are single-value types. **Every one maps to a real hardware concept.**
 |--------|----------|------|----------------|------------------|
 | `i8`   | `u8`     | 1 byte | -128 to 127 | 0 to 255 |
 | `i16`  | `u16`    | 2 bytes | -32,768 to 32,767 | 0 to 65,535 |
-| `i32`  | `u32`    | 4 bytes | -2.1B to 2.1B | 0 to 4.3B |
+| `i32`  | `u32`    | 4 bytes | -2,147,483,648 to 2,147,483,647 | 0 to 4,294,967,295 |
 | `i64`  | `u64`    | 8 bytes | ±9.2×10¹⁸ | 0 to 1.8×10¹⁹ |
 | `i128` | `u128`   | 16 bytes | huge | huge |
 | `isize`| `usize`  | ptr size | platform-dependent | indexing, lengths |
@@ -64,6 +64,19 @@ let wrong: u32 = 0xFF;       // wastes 3 bytes on an 8-bit chip
 
 // Sensor reading might be 16-bit ADC
 let adc_value: u16 = 4095;   // 12-bit ADC max value in a 16-bit container
+```
+
+### Integer Literals & Suffixes (Crucial for Firmware)
+You can append the exact type to the end of a number. If you don't, Rust defaults to `i32`.
+
+```rust
+let decimal = 255u8;          // explicitly an 8-bit unsigned integer
+let hex = 0xFFu8;             // hex literal, explicitly u8
+let binary = 0b1111_0000u8;   // binary literal (underscores for readability)
+
+// Why this matters for your Day 2 bitwise math:
+// let bad_mask = 1 << 5;     // Rust infers i32! Will fail if applied to a u8 register
+let good_mask = 1u8 << 5;     // Explicitly u8 — use this for 8-bit hardware registers!
 ```
 
 ### Floating Point
